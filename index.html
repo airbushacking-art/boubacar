@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Gestion Devis / Factures - Diop plomberie services</title>
+
+<!-- PDF libs -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<style>
+:root{
+  --blue1:#0A84FF;
+  --blue2:#0057A8;
+  --bg:#eaf3ff;
+  --white:#ffffff;
+  --muted:#aac7ff;
+}
+
+body{
+  margin:0;
+  padding:16px;
+  background:linear-gradient(135deg,var(--bg),#fff);
+  font-family:Arial;
+  color:#003b73;
+}
+
+h1{
+  text-align:center;
+  font-size:28px;
+  font-weight:bold;
+  margin-bottom:20px;
+}
+
+.container{
+  max-width:980px;
+  margin:auto;
+  padding:22px;
+  border-radius:12px;
+  background:white;
+  box-shadow:0 6px 20px rgba(0,0,0,0.08);
+  border:1px solid #d8e8ff;
+}
+
+label{
+  font-weight:bold;
+  margin-top:10px;
+  display:block;
+}
+
+input,select{
+  width:100%;
+  padding:10px;
+  margin-top:6px;
+  border-radius:8px;
+  border:1px solid var(--muted);
+  background:#f5f9ff;
+}
+
+.row{ display:flex; gap:12px; }
+.col{ flex:1; }
+
+.btn{
+  padding:10px 16px;
+  font-weight:bold;
+  cursor:pointer;
+  border:none;
+  border-radius:8px;
+  background:linear-gradient(135deg,var(--blue2),var(--blue1));
+  color:white;
+}
+.btn.ghost{ background:#fff; color:var(--blue2); border:1px solid var(--muted); }
+.btn.danger{ background:red; }
+
+table{
+  width:100%;
+  border-collapse:collapse;
+  margin-top:12px;
+}
+th{
+  background:var(--blue2);
+  color:white;
+  padding:10px;
+}
+td{
+  padding:10px;
+  border:1px solid #d9eaff;
+  text-align:center;
+}
+tr:nth-child(even){ background:#f2f8ff; }
+
+.totals{
+  text-align:right;
+  font-weight:bold;
+  margin-top:10px;
+}
+
+.docs-list .doc-item{
+  background:#eef6ff;
+  padding:12px;
+  margin-top:10px;
+  border-radius:8px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+#receipt{
+  display:none;
+  width:820px;
+  padding:28px;
+  background:white;
+  border:2px solid var(--blue1);
+  border-radius:12px;
+}
+
+.r-header{
+  text-align:center;
+  padding-bottom:10px;
+  border-bottom:4px solid var(--blue1);
+}
+
+.r-header img{
+  max-width:110px;
+}
+
+.r-title{
+  font-size:20px;
+  font-weight:bold;
+  color:var(--blue2);
+  margin:4px 0;
+}
+
+.r-info td{
+  border:1px solid #d9ecff;
+  padding:8px;
+}
+
+.r-products th{
+  background:var(--blue2);
+  color:white;
+}
+
+.r-footer{
+  margin-top:20px;
+  padding-top:10px;
+  border-top:1px solid #d9ecff;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+.logo-sm{ width:75px; }
+</style>
+</head>
+<body>
+
+<h1>Gestion Devis / Factures - Diop plomberie services</h1>
+
+<div class="container">
+
+  <div style="text-align:center; margin-bottom:12px;">
+    <img src="bouba.png" style="max-width:120px;">
+    <div style="font-weight:bold; margin-top:5px;">
+      Diop plomberie services — Tel: 77 625 55 83 — Email: contact@diopplomberie.sn
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col">
+      <label>Nom du document :</label>
+      <input type="text" id="docName" placeholder="Ex : Réparation chauffe-eau">
+    </div>
+    <div class="col">
+      <label>Type :</label>
+      <select id="docType">
+        <option value="devis">Devis</option>
+        <option value="facture">Facture</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col">
+      <label>Client :</label>
+      <input type="text" id="client" placeholder="Nom du client">
+    </div>
+    <div class="col">
+      <label>Date :</label>
+      <input type="date" id="date">
+    </div>
+  </div>
+
+  <h3>Détails Matériels</h3>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Désignation</th>
+        <th>Qté</th>
+        <th>Prix</th>
+        <th>Total</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="itemsBody"></tbody>
+  </table>
+
+  <button class="btn" id="addLineBtn">➕ Ajouter une ligne</button>
+
+  <label>Main d'œuvre :</label>
+  <input type="number" id="mainWork" value="0">
+
+  <div class="totals">
+    Total matériel : <span id="totalMateriel">0</span> FCFA<br>
+    Total main-d'œuvre : <span id="totalMain">0</span> FCFA<br><br>
+    TOTAL GÉNÉRAL : <span id="grandTotal">0</span> FCFA
+  </div>
+
+  <button class="btn" id="saveBtn">💾 Enregistrer</button>
+
+</div>
+
+<h2 style="text-align:center;margin-top:20px;">📋 Documents sauvegardés</h2>
+<div class="container docs-list" id="devisList"></div>
+
+<!-- PDF RECEIPT -->
+<div id="receipt">
+
+  <div class="r-header">
+    <img src="bouba.png">
+    <div class="r-title" id="receiptTitle"></div>
+    <div style="font-weight:bold;">
+      Diop plomberie services — Tel: 77 625 55 83 — Email: contact@diopplomberie.sn
+    </div>
+  </div>
+
+  <table class="r-info">
+    <tr>
+      <td><b>Référence :</b> <span id="receiptRef"></span></td>
+      <td><b>Date :</b> <span id="receiptDate"></span></td>
+    </tr>
+    <tr>
+      <td colspan="2"><b>Client :</b> <span id="receiptClient"></span></td>
+    </tr>
+  </table>
+
+  <table class="r-products" width="100%">
+    <thead>
+      <tr>
+        <th>Désignation</th>
+        <th>Qté</th>
+        <th>Prix</th>
+        <th>Total</th>
+      </tr>
+    </thead>
+    <tbody id="tableForPdf"></tbody>
+  </table>
+
+  <table class="r-totals" style="margin-top:10px;">
+    <tr><td>Total Matériel</td><td><span id="totalMaterielDisplay"></span> FCFA</td></tr>
+    <tr><td>Main d'œuvre</td><td><span id="totalMainDisplay"></span> FCFA</td></tr>
+    <tr><td><b>Total Général</b></td><td><b><span id="grandTotalDisplay"></span> FCFA</b></td></tr>
+  </table>
+
+  <!-- SIGNATURES -->
+  <div style="display:flex; justify-content:space-between; margin-top:40px; font-size:14px;">
+    <div style="text-align:center; width:45%;">
+      <div style="border-top:2px solid #000; width:80%; margin:auto; padding-top:6px;">
+        Signature Client
+      </div>
+    </div>
+    <div style="text-align:center; width:45%;">
+      <div style="border-top:2px solid #000; width:80%; margin:auto; padding-top:6px;">
+        Signature Fournisseur
+      </div>
+    </div>
+  </div>
+
+  <div class="r-footer">
+    <img src="bouba.png" class="logo-sm">
+    <div style="font-size:12px; text-align:center;">
+      Diop plomberie services — Tel: 77 625 55 83 — Email: contact@diopplomberie.sn<br>
+      Merci pour votre confiance
+    </div>
+    <div id="footerRef"></div>
+  </div>
+
+</div>
+
+<script>
+const qs=id=>document.getElementById(id);
+const STORAGE="docs_list_v1";
+
+/* Add line */
+function addRow(item={designation:"", qty:1, price:0}){
+  const tr=document.createElement("tr");
+  tr.innerHTML=`
+    <td><input class="designation" value="${item.designation}"></td>
+    <td><input class="qty" type="number" value="${item.qty}"></td>
+    <td><input class="price" type="number" value="${item.price}"></td>
+    <td class="lineTotal">0</td>
+    <td><button class="btn ghost deleteRow">🗑️</button></td>
+  `;
+  qs("itemsBody").appendChild(tr);
+
+  tr.querySelector(".qty").addEventListener("input",updateTotals);
+  tr.querySelector(".price").addEventListener("input",updateTotals);
+  tr.querySelector(".deleteRow").addEventListener("click",()=>{ tr.remove(); updateTotals(); });
+
+  updateTotals();
+}
+qs("addLineBtn").onclick=()=>addRow();
+
+function updateTotals(){
+  let total=0;
+  document.querySelectorAll("#itemsBody tr").forEach(r=>{
+    const q=Number(r.querySelector(".qty").value||0);
+    const p=Number(r.querySelector(".price").value||0);
+    const t=q*p;
+    r.querySelector(".lineTotal").textContent=t;
+    total+=t;
+  });
+  const main=Number(qs("mainWork").value||0);
+  qs("totalMateriel").textContent=total;
+  qs("totalMain").textContent=main;
+  qs("grandTotal").textContent=total+main;
+}
+qs("mainWork").oninput=updateTotals;
+
+function generateRef(type){
+  let cnt=JSON.parse(localStorage.getItem("refCounter")||"{}");
+  const prefix=type==="facture"?"FACT":"DEVIS";
+  cnt[prefix]=(cnt[prefix]||0)+1;
+  localStorage.setItem("refCounter",JSON.stringify(cnt));
+  return prefix+"-"+String(cnt[prefix]).padStart(4,"0");
+}
+
+function saveDoc(){
+  if(!qs("docName").value) return alert("Nom document manquant");
+  if(!qs("client").value) return alert("Nom client manquant");
+
+  const ref=generateRef(qs("docType").value);
+
+  const items=[];
+  document.querySelectorAll("#itemsBody tr").forEach(r=>{
+    items.push({
+      designation:r.querySelector(".designation").value,
+      qty:Number(r.querySelector(".qty").value),
+      price:Number(r.querySelector(".price").value)
+    });
+  });
+
+  const doc={
+    id:Date.now(),
+    ref,
+    title:`${ref} — ${qs("docName").value}`,
+    client:qs("client").value,
+    type:qs("docType").value,
+    date:qs("date").value,
+    items,
+    totalMateriel:Number(qs("totalMateriel").textContent),
+    totalMain:Number(qs("totalMain").textContent),
+    total:Number(qs("grandTotal").textContent)
+  };
+
+  let list=JSON.parse(localStorage.getItem(STORAGE)||"[]");
+  list.push(doc);
+  localStorage.setItem(STORAGE,JSON.stringify(list));
+
+  renderList();
+  clearForm();
+}
+qs("saveBtn").onclick=saveDoc;
+
+function renderList(){
+  const list=JSON.parse(localStorage.getItem(STORAGE)||"[]");
+  const div=qs("devisList");
+  div.innerHTML="";
+
+  list.slice().reverse().forEach(doc=>{
+    const box=document.createElement("div");
+    box.className="doc-item";
+
+    box.innerHTML=`
+      <div>
+        <b>${doc.title}</b><br>
+        <small>${doc.client} — ${doc.date}</small><br>
+        <b>Total :</b> ${doc.total} FCFA
+      </div>
+      <div>
+        <button class="btn" onclick="downloadDoc(${doc.id})">⬇️</button>
+        <button class="btn ghost" onclick="editDoc(${doc.id})">✏️</button>
+        <button class="btn danger" onclick="deleteDoc(${doc.id})">🗑️</button>
+      </div>
+    `;
+
+    div.appendChild(box);
+  });
+}
+
+function deleteDoc(id){
+  let list=JSON.parse(localStorage.getItem(STORAGE)||"[]");
+  list=list.filter(x=>x.id!==id);
+  localStorage.setItem(STORAGE,JSON.stringify(list));
+  renderList();
+}
+
+function editDoc(id){
+  let list=JSON.parse(localStorage.getItem(STORAGE)||"[]");
+  let doc=list.find(x=>x.id==id);
+
+  qs("docName").value=doc.title.split("—")[1].trim();
+  qs("client").value=doc.client;
+  qs("docType").value=doc.type;
+  qs("date").value=doc.date;
+  qs("mainWork").value=doc.totalMain;
+
+  qs("itemsBody").innerHTML="";
+  doc.items.forEach(x=>addRow(x));
+
+  list=list.filter(x=>x.id!==id);
+  localStorage.setItem(STORAGE,JSON.stringify(list));
+
+  renderList();
+  updateTotals();
+}
+
+async function downloadDoc(id){
+  let list=JSON.parse(localStorage.getItem(STORAGE)||"[]");
+  let doc=list.find(x=>x.id==id);
+
+  qs("receiptTitle").textContent=doc.title;
+  qs("receiptRef").textContent=doc.ref;
+  qs("receiptDate").textContent=doc.date;
+  qs("receiptClient").textContent=doc.client;
+  qs("footerRef").textContent=doc.ref;
+
+  qs("tableForPdf").innerHTML="";
+  doc.items.forEach(it=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML=`
+      <td>${it.designation}</td>
+      <td>${it.qty}</td>
+      <td>${it.price}</td>
+      <td>${it.qty*it.price}</td>`;
+    qs("tableForPdf").appendChild(tr);
+  });
+
+  qs("totalMaterielDisplay").textContent=doc.totalMateriel;
+  qs("totalMainDisplay").textContent=doc.totalMain;
+  qs("grandTotalDisplay").textContent=doc.total;
+
+  qs("receipt").style.display="block";
+
+  const canvas=await html2canvas(qs("receipt"),{scale:2});
+  const img=canvas.toDataURL("image/png");
+  const pdf=new jspdf.jsPDF("p","pt","a4");
+
+  const w=pdf.internal.pageSize.width;
+  const h=canvas.height*(w/canvas.width);
+
+  pdf.addImage(img,"PNG",0,0,w,h);
+  pdf.save(doc.ref+".pdf");
+
+  qs("receipt").style.display="none";
+}
+
+function clearForm(){
+  qs("docName").value="";
+  qs("client").value="";
+  qs("mainWork").value=0;
+  qs("itemsBody").innerHTML="";
+  addRow();
+  updateTotals();
+}
+
+window.onload=()=>{
+  qs("date").valueAsDate=new Date();
+  addRow();
+  renderList();
+};
+</script>
+
+</body>
+</html>
